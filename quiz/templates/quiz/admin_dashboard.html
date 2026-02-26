@@ -1,0 +1,163 @@
+{% extends "quiz/base.html" %}
+
+{% block title %}Dashboard - Resultados{% endblock %}
+
+{% block content %}
+<div class="min-h-screen">
+    <!-- Header -->
+    <header class="bg-surface-900/90 backdrop-blur-lg border-b border-gray-800/50">
+        <div class="max-w-6xl mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">Dashboard de Resultados</h1>
+                        <p class="text-sm text-gray-500">Equipe de Migração de Dados</p>
+                    </div>
+                </div>
+                <a href="{% url 'start_quiz' %}" class="text-sm text-brand-400 hover:text-brand-300 transition-colors">
+                    ← Voltar ao Quiz
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="glass-card rounded-xl p-5">
+                <div class="text-sm text-gray-500 mb-1">Total de Participantes</div>
+                <div class="text-3xl font-bold text-white">{{ sessions|length }}</div>
+            </div>
+            <div class="glass-card rounded-xl p-5">
+                <div class="text-sm text-gray-500 mb-1">Média de Acertos</div>
+                <div class="text-3xl font-bold text-brand-400">
+                    {% if sessions %}
+                    {% widthratio sessions.0.score 1 1 as total_score %}
+                    —
+                    {% else %}
+                    —
+                    {% endif %}
+                </div>
+            </div>
+            <div class="glass-card rounded-xl p-5">
+                <div class="text-sm text-gray-500 mb-1">Com Resets</div>
+                <div class="text-3xl font-bold text-amber-400">
+                    {% with reset_count=0 %}
+                    —
+                    {% endwith %}
+                </div>
+            </div>
+            <div class="glass-card rounded-xl p-5">
+                <div class="text-sm text-gray-500 mb-1">Aprovados (≥70%)</div>
+                <div class="text-3xl font-bold text-green-400">—</div>
+            </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="glass-card rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-700/30">
+                <h2 class="text-lg font-semibold text-white">Resultados Individuais</h2>
+            </div>
+
+            {% if sessions %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr
+                            class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800/50">
+                            <th class="px-6 py-3">Participante</th>
+                            <th class="px-6 py-3">Score</th>
+                            <th class="px-6 py-3">Porcentagem</th>
+                            <th class="px-6 py-3">Resets</th>
+                            <th class="px-6 py-3">Motivo Reset</th>
+                            <th class="px-6 py-3">Duração</th>
+                            <th class="px-6 py-3">Data</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-800/30">
+                        {% for s in sessions %}
+                        <tr class="hover:bg-surface-800/50 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
+                                        {{ s.participant_name|first|upper }}
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-white">{{ s.participant_name }}</div>
+                                        {% if s.participant_email %}
+                                        <div class="text-xs text-gray-500">{{ s.participant_email }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm font-semibold text-white">{{ s.score }}/{{ s.total_questions
+                                    }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                {% with pct=s.score %}
+                                {% widthratio s.score s.total_questions 100 as percent %}
+                                <div class="flex items-center gap-2">
+                                    <div class="w-16 h-2 bg-gray-800 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full {% if percent >= 70 %}bg-green-500{% elif percent >= 50 %}bg-yellow-500{% else %}bg-red-500{% endif %}"
+                                            style="width: {{ percent }}%"></div>
+                                    </div>
+                                    <span
+                                        class="text-xs {% if percent >= 70 %}text-green-400{% elif percent >= 50 %}text-yellow-400{% else %}text-red-400{% endif %}">{{
+                                        percent }}%</span>
+                                </div>
+                                {% endwith %}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if s.reset_count > 0 %}
+                                <span
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-500/10 text-red-400 text-xs font-medium">
+                                    ⚠️ {{ s.reset_count }}
+                                </span>
+                                {% else %}
+                                <span class="text-xs text-gray-600">0</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if s.last_reset_reason %}
+                                <span class="text-xs text-amber-400">{{ s.last_reset_reason }}</span>
+                                {% else %}
+                                <span class="text-xs text-gray-600">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-gray-400">
+                                    {% if s.duration %}
+                                    {{ s.duration.seconds }}s
+                                    {% else %}
+                                    —
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-xs text-gray-500">{{ s.finished_at|date:"d/m/Y H:i" }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="px-6 py-12 text-center">
+                <div class="text-4xl mb-3">📊</div>
+                <p class="text-gray-500">Nenhum resultado ainda. Aguardando participantes.</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

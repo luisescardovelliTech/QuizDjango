@@ -1,0 +1,129 @@
+{% extends "quiz/base.html" %}
+
+{% block title %}Resultado - {{ session.participant_name }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <!-- Background effects -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+        {% if percentage >= 70 %}
+        <div class="absolute -top-40 -right-40 w-80 h-80 bg-green-600/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-emerald-600/20 rounded-full blur-3xl"></div>
+        {% else %}
+        <div class="absolute -top-40 -right-40 w-80 h-80 bg-red-600/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-orange-600/20 rounded-full blur-3xl"></div>
+        {% endif %}
+    </div>
+
+    <div class="glass-card rounded-2xl p-8 md:p-12 max-w-2xl w-full animate-fade-in relative z-10">
+        <!-- Score Header -->
+        <div class="text-center mb-10">
+            {% if percentage >= 70 %}
+            <div class="text-7xl mb-4">🎉</div>
+            <h1 class="text-3xl font-extrabold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent mb-2">
+                Parabéns, {{ session.participant_name }}!
+            </h1>
+            <p class="text-gray-400 text-lg">Excelente desempenho!</p>
+            {% elif percentage >= 50 %}
+            <div class="text-7xl mb-4">👍</div>
+            <h1 class="text-3xl font-extrabold bg-gradient-to-r from-yellow-400 to-amber-400 bg-clip-text text-transparent mb-2">
+                Bom trabalho, {{ session.participant_name }}!
+            </h1>
+            <p class="text-gray-400 text-lg">Continue estudando para melhorar!</p>
+            {% else %}
+            <div class="text-7xl mb-4">📚</div>
+            <h1 class="text-3xl font-extrabold bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent mb-2">
+                {{ session.participant_name }}, revise os conceitos!
+            </h1>
+            <p class="text-gray-400 text-lg">Estude mais e tente novamente.</p>
+            {% endif %}
+        </div>
+
+        <!-- Score Circle -->
+        <div class="flex justify-center mb-10">
+            <div class="relative w-40 h-40">
+                <svg class="w-40 h-40 transform -rotate-90" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.05)" stroke-width="10" fill="none" />
+                    <circle cx="60" cy="60" r="52" 
+                        {% if percentage >= 70 %}stroke="url(#green-grad)"{% elif percentage >= 50 %}stroke="url(#yellow-grad)"{% else %}stroke="url(#red-grad)"{% endif %}
+                        stroke-width="10" fill="none"
+                        stroke-dasharray="{{ percentage|floatformat:0 }} {{ percentage|floatformat:0 }}" 
+                        stroke-dashoffset="0"
+                        stroke-linecap="round"
+                        style="stroke-dasharray: calc(326.7 * {{ percentage }} / 100) 326.7; transition: stroke-dasharray 1.5s ease-out;" />
+                    <defs>
+                        <linearGradient id="green-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#22c55e"/>
+                            <stop offset="100%" stop-color="#10b981"/>
+                        </linearGradient>
+                        <linearGradient id="yellow-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#eab308"/>
+                            <stop offset="100%" stop-color="#f59e0b"/>
+                        </linearGradient>
+                        <linearGradient id="red-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ef4444"/>
+                            <stop offset="100%" stop-color="#f97316"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="text-4xl font-extrabold text-white">{{ percentage }}%</span>
+                    <span class="text-sm text-gray-400">{{ session.score }}/{{ session.total_questions }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-3 gap-4 mb-8">
+            <div class="bg-surface-900/60 rounded-xl p-4 text-center border border-gray-800/50">
+                <div class="text-2xl font-bold text-white">{{ session.score }}</div>
+                <div class="text-xs text-gray-500 mt-1">Acertos</div>
+            </div>
+            <div class="bg-surface-900/60 rounded-xl p-4 text-center border border-gray-800/50">
+                <div class="text-2xl font-bold text-white">{{ session.reset_count }}</div>
+                <div class="text-xs text-gray-500 mt-1">Resets</div>
+            </div>
+            <div class="bg-surface-900/60 rounded-xl p-4 text-center border border-gray-800/50">
+                <div class="text-2xl font-bold text-white">
+                    {% if session.duration %}
+                        {{ session.duration.seconds|floatformat:0 }}s
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+                <div class="text-xs text-gray-500 mt-1">Tempo</div>
+            </div>
+        </div>
+
+        <!-- Answers Breakdown -->
+        <div class="mb-8">
+            <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Detalhes das Respostas</h3>
+            <div class="space-y-2">
+                {% for answer in answers %}
+                <div class="flex items-center justify-between p-3 rounded-lg bg-surface-900/40 border border-gray-800/30">
+                    <div class="flex items-center gap-3">
+                        {% if answer.is_correct %}
+                        <span class="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 text-xs">✓</span>
+                        {% else %}
+                        <span class="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center text-red-400 text-xs">✗</span>
+                        {% endif %}
+                        <span class="text-sm text-gray-300">{{ answer.question.title }}</span>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-md {% if answer.question.category == 'python' %}bg-brand-600/20 text-brand-300{% else %}bg-purple-600/20 text-purple-300{% endif %}">
+                        {{ answer.question.get_category_display }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Action -->
+        <div class="text-center">
+            <a href="{% url 'start_quiz' %}" 
+               class="inline-block px-8 py-3 bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white font-semibold rounded-xl transition-all duration-300 transform hover:scale-105">
+                🔄 Fazer Novo Quiz
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
